@@ -434,6 +434,10 @@
 </div>
 <div class="bg-white border border-outline-variant p-6 md:p-8 shadow-sm">
 <form id="quote-form" class="space-y-6" novalidate>
+<input type="hidden" name="access_key" value="4414eda4-9e91-4317-aad4-4a7ee581303b"/>
+<input type="hidden" name="subject" value="[LDP Băng Dính] Yêu cầu báo giá mới"/>
+<input type="hidden" name="from_name" value="Landing Page Băng Dính"/>
+<input type="checkbox" name="botcheck" class="hidden" style="display:none" tabindex="-1" autocomplete="off"/>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 <div class="space-y-2">
 <label for="f-name" class="font-label-caps text-label-caps text-on-surface-variant">HỌ VÀ TÊN *</label>
@@ -572,14 +576,15 @@
     }, { threshold: 0.1 });
     document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-    // Quote form: validate then hand off (thay action bên dưới bằng endpoint thật, vd Formspree/Google Form)
+    // Quote form: validate then submit to Web3Forms (đơn gửi về email đã đăng ký)
     const form = document.getElementById('quote-form');
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const errEl = document.getElementById('form-error');
         const name = form.name.value.trim();
         const phone = form.phone.value.trim();
         if (!name || !/^[0-9+\s.]{8,15}$/.test(phone)) {
+            errEl.textContent = 'Vui lòng điền Họ tên và Số điện thoại hợp lệ.';
             errEl.classList.remove('hidden');
             return;
         }
@@ -589,9 +594,14 @@
         btn.innerText = 'ĐANG GỬI...';
         btn.disabled = true;
 
-        // TODO: thay bằng gửi thật, ví dụ:
-        // fetch('https://formspree.io/f/XXXXXXXX', { method: 'POST', body: new FormData(form), headers: {Accept:'application/json'} })
-        setTimeout(() => {
+        try {
+            const res = await fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message || 'Gửi thất bại');
             btn.innerText = 'GỬI THÀNH CÔNG!';
             btn.classList.replace('bg-primary', 'bg-green-600');
             form.reset();
@@ -600,7 +610,12 @@
                 btn.classList.replace('bg-green-600', 'bg-primary');
                 btn.disabled = false;
             }, 3000);
-        }, 1200);
+        } catch (err) {
+            errEl.textContent = 'Gửi không thành công, vui lòng thử lại hoặc gọi Hotline.';
+            errEl.classList.remove('hidden');
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
     });
 </script>
 </body>
